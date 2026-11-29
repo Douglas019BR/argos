@@ -1,9 +1,11 @@
 import type { Article } from '../domain/article.js';
 import type { Ticker } from '../domain/ticker.js';
-import { truncate } from '../text/normalize.js';
+import { normalizeText, truncate } from '../text/normalize.js';
 
 const DEFAULT_SUMMARY_MAX_CHARS = 300;
 const ARTICLE_SEPARATOR = '\n\n---\n\n';
+// Extra characters a description may add after repeating the title (e.g. the source name).
+const MAX_REDUNDANT_SUFFIX = 40;
 
 /**
  * Builds the WhatsApp message body for one or more articles of a single stock.
@@ -21,7 +23,9 @@ export class ArticleMessageFormatter {
   }
 
   private formatArticle(article: Article): string {
-    const summary = this.formatSummary(article.description);
+    const summary = isRedundant(article.description, article.title)
+      ? ''
+      : this.formatSummary(article.description);
     return [article.title, summary, article.link].filter((block) => block !== '').join('\n\n');
   }
 
@@ -37,4 +41,34 @@ export class ArticleMessageFormatter {
 
     return truncate(description, this.summaryMaxChars);
   }
+}
+
+/**
+ * Reduces text to lowercase letters and digits, so punctuation, accents, and
+ * spacing differences do not matter when comparing title and description.
+ */
+function comparisonKey(text: string): string {
+  return normalizeText(text).replace(/[^a-z0-9]/g, '');
+}
+
+/**
+ * Google News descriptions only repeat the title followed by the source name,
+ * which shows the same sentence twice in the message. Treats a description as
+ * redundant when it equals the title or only adds a short suffix to it.
+ */
+function isRedundant(description: string, title: string): boolean {
+  const descriptionKey = comparisonKey(description);
+  const titleKey = comparisonKey(title);
+  if (descriptionKey === '' || titleKey === '') {
+    return false;
+  }
+
+  if (titleKey.startsWith(descriptionKey)) {
+    return true;
+  }
+
+  return (
+    descriptionKey.startsWith(titleKey) &&
+    descriptionKey.length - titleKey.length <= MAX_REDUNDANT_SUFFIX
+  );
 }
