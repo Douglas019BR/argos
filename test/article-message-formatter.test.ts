@@ -101,4 +101,17 @@ describe('ArticleMessageFormatter', () => {
 
     expect(message).toContain(description);
   });
+
+  it('keeps a description that differs by non-Latin letters', () => {
+    const formatter = new ArticleMessageFormatter();
+    const message = formatter.format(
+      article({
+        title: 'Petrobras negocia com 中国石油',
+        description: 'Petrobras negocia com 中国石化',
+      }),
+      [petr],
+    );
+
+    expect(message).toContain('中国石化');
+  });
 });

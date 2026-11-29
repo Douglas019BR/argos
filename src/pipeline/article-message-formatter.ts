@@ -44,11 +44,11 @@ export class ArticleMessageFormatter {
 }
 
 /**
- * Reduces text to lowercase letters and digits, so punctuation, accents, and
+ * Reduces text to Unicode letters and digits, so punctuation, accents, and
  * spacing differences do not matter when comparing title and description.
  */
 function comparisonKey(text: string): string {
-  return normalizeText(text).replace(/[^a-z0-9]/g, '');
+  return normalizeText(text).replace(/[^\p{L}\p{N}]/gu, '');
 }
 
 /**
