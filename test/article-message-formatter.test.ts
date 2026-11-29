@@ -65,4 +65,53 @@ describe('ArticleMessageFormatter', () => {
       '[PETR4 · Petrobras]\nPetrobras anuncia dividendos\n\nA companhia aprovou o pagamento.\n\nhttps://example.com/a\n\n---\n\nPetrobras sobe\n\nhttps://example.com/b',
     );
   });
+
+  it('omits a Google News description that only repeats the title and source', () => {
+    const formatter = new ArticleMessageFormatter();
+    const message = formatter.format(
+      article({
+        title: 'Bitcoin recua para US$ 58,7 mil sob pressão de saídas em ETFs - BitNotícias',
+        description: 'Bitcoin recua para US$ 58,7 mil sob pressão de saídas em ETFs BitNotícias',
+      }),
+      [petr],
+    );
+
+    expect(message).toBe(
+      '[PETR4 · Petrobras]\nBitcoin recua para US$ 58,7 mil sob pressão de saídas em ETFs - BitNotícias\n\nhttps://example.com/a',
+    );
+  });
+
+  it('omits a description that repeats the title without the source', () => {
+    const formatter = new ArticleMessageFormatter();
+    const message = formatter.format(
+      article({ title: 'Petrobras sobe - InfoMoney', description: 'Petrobras sobe' }),
+      [petr],
+    );
+
+    expect(message).toBe(
+      '[PETR4 · Petrobras]\nPetrobras sobe - InfoMoney\n\nhttps://example.com/a',
+    );
+  });
+
+  it('keeps a description that starts with the title but adds real content', () => {
+    const formatter = new ArticleMessageFormatter();
+    const description =
+      'Petrobras anuncia dividendos e a companhia aprovou o pagamento de R$ 1 por ação em dezembro.';
+    const message = formatter.format(article({ description }), [petr]);
+
+    expect(message).toContain(description);
+  });
+
+  it('keeps a description that differs by non-Latin letters', () => {
+    const formatter = new ArticleMessageFormatter();
+    const message = formatter.format(
+      article({
+        title: 'Petrobras negocia com 中国石油',
+        description: 'Petrobras negocia com 中国石化',
+      }),
+      [petr],
+    );
+
+    expect(message).toContain('中国石化');
+  });
 });
