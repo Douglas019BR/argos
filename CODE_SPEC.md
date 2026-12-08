@@ -161,21 +161,31 @@ export interface AppConfig {
   dataDir: string;
   logLevel: string;
   timezone: string;
+  alertEnabled: boolean;
+  ntfyServerUrl: string;
+  ntfyTopic: string | undefined;
+  ntfyRepeatMinutes: number;
+  whatsappPhoneNumber: string | undefined;
 }
 ```
 
 zod schemas mirror these types and validate both YAML files and `process.env`.
 Env mapping:
 
-| Env                  | Field         | Default             |
-| -------------------- | ------------- | ------------------- |
-| `WHATSAPP_GROUP_JID` | `groupJid`    | required            |
-| `WINDOW_HOURS`       | `windowHours` | `5`                 |
-| `CRON`               | `cron`        | `0 */4 * * *`       |
-| `DRY_RUN`            | `dryRun`      | `false`             |
-| `DATA_DIR`           | `dataDir`     | `/data`             |
-| `LOG_LEVEL`          | `logLevel`    | `info`              |
-| `TZ`                 | `timezone`    | `America/Sao_Paulo` |
+| Env                     | Field                 | Default              |
+| ----------------------- | --------------------- | -------------------- |
+| `WHATSAPP_GROUP_JID`    | `groupJid`            | required             |
+| `WINDOW_HOURS`          | `windowHours`         | `5`                  |
+| `CRON`                  | `cron`                | `0 */4 * * *`        |
+| `DRY_RUN`               | `dryRun`              | `false`              |
+| `DATA_DIR`              | `dataDir`             | `/data`              |
+| `LOG_LEVEL`             | `logLevel`            | `info`               |
+| `TZ`                    | `timezone`            | `America/Sao_Paulo`  |
+| `ALERT_ENABLED`         | `alertEnabled`        | `false`              |
+| `NTFY_SERVER_URL`       | `ntfyServerUrl`       | `https://ntfy.sh`    |
+| `NTFY_TOPIC`            | `ntfyTopic`           | required with alerts |
+| `NTFY_REPEAT_MINUTES`   | `ntfyRepeatMinutes`   | `15`                 |
+| `WHATSAPP_PHONE_NUMBER` | `whatsappPhoneNumber` | required with alerts |
 
 `CONFIG_DIR` (default `config`) is read by the bootstrap (`index.ts`) to locate the
 YAML files; it is not part of `AppConfig`.
@@ -391,6 +401,9 @@ export interface Notifier {
 - `BaileysNotifier` — loads session from `${dataDir}/session`, prints the QR with
   `qrcode-terminal` on first link, `send()` → `sock.sendMessage(to, { text })`, adds
   a small inter-message delay to reduce ban risk, `stop()` closes the socket.
+  On logout it archives the session, requests a pairing code and alerts via
+  `Alerter`; if pairing fails it generates a QR SVG (`notify/qr-svg.ts`), saves
+  `${dataDir}/qr.svg` and sends it as an ntfy attachment with `PUT`.
 - `ConsoleNotifier` — `send()` logs the message; used when `DRY_RUN=true`. No WhatsApp.
 
 The pipeline only knows the `Notifier` interface, so dry-run needs no branching

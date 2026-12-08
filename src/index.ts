@@ -3,6 +3,8 @@ import { join } from 'node:path';
 
 import Parser from 'rss-parser';
 
+import type { Alerter } from './alert/alerter.js';
+import { NtfyAlerter } from './alert/ntfy-alerter.js';
 import { ConfigLoader } from './config/config-loader.js';
 import { ConfigError } from './config/config-error.js';
 import { FeedSourceFactory } from './feeds/feed-source-factory.js';
@@ -30,9 +32,24 @@ async function main(): Promise<void> {
   const parser = new Parser();
   const sources = new FeedSourceFactory(parser, logger).create(config.feeds, config.tickers);
   const store = new SqliteSentArticleStore(join(config.dataDir, 'sent.db'));
+  const alerter: Alerter | undefined =
+    config.alertEnabled && !config.dryRun && config.ntfyTopic !== undefined
+      ? new NtfyAlerter(
+          config.ntfyServerUrl,
+          config.ntfyTopic,
+          config.ntfyRepeatMinutes * 60_000,
+          logger,
+        )
+      : undefined;
   const notifier: Notifier = config.dryRun
     ? new ConsoleNotifier(logger)
-    : new BaileysNotifier(join(config.dataDir, 'session'), logger);
+    : new BaileysNotifier(
+        join(config.dataDir, 'session'),
+        logger,
+        undefined,
+        alerter,
+        config.whatsappPhoneNumber,
+      );
 
   const pipeline = new NewsPipeline({
     sources,
