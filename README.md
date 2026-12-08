@@ -50,16 +50,21 @@ the variables are omitted, the built-in defaults are 5 hours and `0 */4 * * *`.
 
 Copy `.env.example` to `.env` and fill it in:
 
-| Variable             | Required | Default             | Meaning                                         |
-| -------------------- | -------- | ------------------- | ----------------------------------------------- |
-| `WHATSAPP_GROUP_JID` | yes      | —                   | Destination group, e.g. `1203630xxxxxxxxx@g.us` |
-| `WINDOW_HOURS`       | no       | `9`                 | Only articles newer than this are sent          |
-| `CRON`               | no       | `0 8,14,20 * * *`   | Run schedule (three times a day)                |
-| `DRY_RUN`            | no       | `false`             | `true` logs messages instead of sending         |
-| `DATA_DIR`           | no       | `/data`             | Holds the WhatsApp session and `sent.db`        |
-| `LOG_LEVEL`          | no       | `info`              | `pino` level (`silent`, `info`, `debug`, ...)   |
-| `TZ`                 | no       | `America/Sao_Paulo` | Timezone for the cron schedule                  |
-| `CONFIG_DIR`         | no       | `config`            | Folder holding the YAML files                   |
+| Variable                | Required | Default             | Meaning                                         |
+| ----------------------- | -------- | ------------------- | ----------------------------------------------- |
+| `WHATSAPP_GROUP_JID`    | yes      | —                   | Destination group, e.g. `1203630xxxxxxxxx@g.us` |
+| `WINDOW_HOURS`          | no       | `9`                 | Only articles newer than this are sent          |
+| `CRON`                  | no       | `0 8,14,20 * * *`   | Run schedule (three times a day)                |
+| `DRY_RUN`               | no       | `false`             | `true` logs messages instead of sending         |
+| `DATA_DIR`              | no       | `/data`             | Holds the WhatsApp session and `sent.db`        |
+| `LOG_LEVEL`             | no       | `info`              | `pino` level (`silent`, `info`, `debug`, ...)   |
+| `TZ`                    | no       | `America/Sao_Paulo` | Timezone for the cron schedule                  |
+| `CONFIG_DIR`            | no       | `config`            | Folder holding the YAML files                   |
+| `ALERT_ENABLED`         | no       | `false`             | `true` enables urgent session-recovery alerts   |
+| `NTFY_SERVER_URL`       | no       | `https://ntfy.sh`   | ntfy server base URL                            |
+| `NTFY_TOPIC`            | alerts   | —                   | Private, hard-to-guess topic name               |
+| `NTFY_REPEAT_MINUTES`   | no       | `15`                | Alert repeat interval until reconnected         |
+| `WHATSAPP_PHONE_NUMBER` | alerts   | —                   | Bot number with country code, digits only       |
 
 Values above are the suggestions in `.env.example`. When a variable is absent,
 the built-in defaults are 5 hours and `0 */4 * * *`.
@@ -185,6 +190,49 @@ Locally, the equivalent is deleting `$DATA_DIR/session` and restarting.
 
 You can also use the health probe as a scheduled/CI check: exit code `2` means a
 human needs to relink the account.
+
+---
+
+## Urgent session recovery
+
+With `ALERT_ENABLED=true`, a logged-out session is recovered automatically:
+Argos archives the stale session to `data/session-logged-out-<timestamp>`,
+opens a fresh session and asks Baileys for an 8-digit pairing code. The code is
+sent to your phone via [ntfy](https://ntfy.sh/) with urgent priority and repeated
+every `NTFY_REPEAT_MINUTES` until the socket reconnects. In WhatsApp, open
+**Linked devices → Link with phone number** and enter the code — no QR scan and
+no second screen needed. If the code fails, Argos falls back to the QR: it
+generates an SVG, saves it as `data/qr.svg`, and sends it as an urgent ntfy
+attachment on every repeat. A QR must be scanned from the already-linked phone
+using another screen/device; the SVG attachment makes that possible on a server
+with no monitor.
+
+Install the ntfy app (Android/iOS) or use its web app, subscribe to your
+`NTFY_TOPIC`, and keep the topic secret: on the public server the topic name is
+effectively the password, so use a long random value. The pairing code and the QR
+SVG are themselves link credentials — anyone who sees them can link the account,
+so treat the topic as a secret and do not forward these alerts. `NTFY_TOPIC` and
+`WHATSAPP_PHONE_NUMBER` are required when alerts are enabled.
+
+### Manual recovery (if you could not link in time)
+
+You can do the same steps by hand later; nothing is lost because `sent.db` is kept:
+
+```bash
+docker compose stop
+mv data/session "data/session-manual-$(date +%Y%m%d-%H%M%S)"
+docker compose up -d
+```
+
+Wait for the pairing-code alert in ntfy, then in WhatsApp open
+**Linked devices → Link with phone number** and enter the code. The log should
+then show `Connected to WhatsApp`, and the alerts stop. If no code arrives, check
+`docker compose logs --tail=80 argos` and the QR SVG at `data/qr.svg` (a QR must
+be scanned from the already-linked phone using another screen or device).
+
+Do **not** delete `data/sent.db` or you will repost old articles. Never leave two
+sockets sharing the same session: stop the service before any manual probe or
+re-link, otherwise WhatsApp will disconnect both with code `440`.
 
 ---
 
