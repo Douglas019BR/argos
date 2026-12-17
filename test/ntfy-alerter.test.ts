@@ -65,6 +65,49 @@ describe('NtfyAlerter', () => {
     await alerter.clear();
   });
 
+  it('sends replacement content immediately with only one repeat timer', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const alerter = new NtfyAlerter('https://ntfy.sh', 'argos-topic', 1000, logger);
+
+    await alerter.urgent('retrying to link');
+    await alerter.urgent('code ABCD-1234');
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect((fetchMock.mock.calls[1]?.[1] as RequestInit).body).toBe('code ABCD-1234');
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    await alerter.clear();
+  });
+
+  it('does not send an attachment invalidated by clear()', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const alerter = new NtfyAlerter('https://ntfy.sh', 'argos-topic', 1000, logger);
+    let resolveProvider!: (attachment: {
+      filename: string;
+      mimeType: string;
+      data: Buffer;
+    }) => void;
+
+    const pending = alerter.urgent(
+      'old QR',
+      () => new Promise((resolve) => (resolveProvider = resolve)),
+    );
+    await Promise.resolve();
+    await alerter.clear();
+    resolveProvider({
+      filename: 'argos-qr.svg',
+      mimeType: 'image/svg+xml',
+      data: Buffer.from('x'),
+    });
+    await pending;
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('does not throw when delivery fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
     const alerter = new NtfyAlerter('https://ntfy.sh', 'argos-topic', 1000, logger);

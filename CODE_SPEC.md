@@ -402,8 +402,9 @@ export interface Notifier {
   `qrcode-terminal` on first link, `send()` → `sock.sendMessage(to, { text })`, adds
   a small inter-message delay to reduce ban risk, `stop()` closes the socket.
   On logout it archives the session, requests a pairing code and alerts via
-  `Alerter`; if pairing fails it generates a QR SVG (`notify/qr-svg.ts`), saves
-  `${dataDir}/qr.svg` and sends it as an ntfy attachment with `PUT`.
+  `Alerter`; if _requesting_ the code fails repeatedly it generates a QR SVG
+  (`notify/qr-svg.ts`), saves `${dataDir}/qr.svg` and sends it as an ntfy
+  attachment with `PUT`.
 - `ConsoleNotifier` — `send()` logs the message; used when `DRY_RUN=true`. No WhatsApp.
 
 The pipeline only knows the `Notifier` interface, so dry-run needs no branching

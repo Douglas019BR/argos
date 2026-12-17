@@ -146,6 +146,7 @@ export class BaileysNotifier implements Notifier {
     this.pairingEnabled = false;
 
     try {
+      this.generation += 1;
       await this.socket?.end(undefined);
       this.socket = null;
       await this.connect();

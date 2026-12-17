@@ -5,6 +5,7 @@ export class NtfyAlerter implements Alerter {
   private timer: ReturnType<typeof setInterval> | null = null;
   private message = '';
   private attachment: AttachmentProvider | undefined;
+  private generation = 0;
 
   constructor(
     private readonly serverUrl: string,
@@ -16,13 +17,13 @@ export class NtfyAlerter implements Alerter {
   async urgent(message: string, attachment?: AttachmentProvider): Promise<void> {
     this.message = message;
     this.attachment = attachment;
+    const generation = ++this.generation;
 
-    if (this.timer !== null) {
-      return;
+    if (this.timer === null) {
+      this.timer = setInterval(() => void this.send(this.generation), this.repeatMs);
     }
 
-    this.timer = setInterval(() => void this.send(), this.repeatMs);
-    await this.send();
+    await this.send(generation);
   }
 
   async clear(): Promise<void> {
@@ -31,11 +32,12 @@ export class NtfyAlerter implements Alerter {
       this.timer = null;
     }
 
+    this.generation += 1;
     this.message = '';
     this.attachment = undefined;
   }
 
-  private async send(): Promise<void> {
+  private async send(generation: number): Promise<void> {
     try {
       const url = `${this.serverUrl.replace(/\/$/, '')}/${this.topic}`;
       const headers: Record<string, string> = {
@@ -43,12 +45,17 @@ export class NtfyAlerter implements Alerter {
         'X-Priority': '5',
         'X-Tags': 'warning',
       };
+      const message = this.message;
       const attachment = await this.attachment?.();
+
+      if (generation !== this.generation) {
+        return;
+      }
 
       if (attachment !== undefined) {
         headers['Content-Type'] = attachment.mimeType;
         headers['X-Filename'] = attachment.filename;
-        headers['X-Message'] = this.message;
+        headers['X-Message'] = message;
 
         const response = await fetch(url, {
           method: 'PUT',
@@ -65,17 +72,21 @@ export class NtfyAlerter implements Alerter {
         return;
       }
 
-      await this.sendMessage(url, headers);
+      await this.sendMessage(url, headers, message);
     } catch (error) {
       this.logger.warn({ err: error }, 'Failed to deliver urgent alert');
     }
   }
 
-  private async sendMessage(url: string, headers: Record<string, string>): Promise<void> {
+  private async sendMessage(
+    url: string,
+    headers: Record<string, string>,
+    message: string,
+  ): Promise<void> {
     const response = await fetch(url, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'text/plain; charset=utf-8' },
-      body: this.message,
+      body: message,
       signal: AbortSignal.timeout(5000),
     });
 

@@ -201,11 +201,12 @@ opens a fresh session and asks Baileys for an 8-digit pairing code. The code is
 sent to your phone via [ntfy](https://ntfy.sh/) with urgent priority and repeated
 every `NTFY_REPEAT_MINUTES` until the socket reconnects. In WhatsApp, open
 **Linked devices → Link with phone number** and enter the code — no QR scan and
-no second screen needed. If the code fails, Argos falls back to the QR: it
-generates an SVG, saves it as `data/qr.svg`, and sends it as an urgent ntfy
-attachment on every repeat. A QR must be scanned from the already-linked phone
-using another screen/device; the SVG attachment makes that possible on a server
-with no monitor.
+no second screen needed. If **requesting** a code fails repeatedly, Argos falls
+back to the QR: it generates an SVG, saves it as `data/qr.svg`, and sends it as
+an urgent ntfy attachment on every repeat. A QR must be scanned from the
+already-linked phone using another screen/device; the SVG attachment makes that
+possible on a server with no monitor. If a code was delivered but you could not
+use it in time, follow the manual recovery procedure below instead.
 
 Install the ntfy app (Android/iOS) or use its web app, subscribe to your
 `NTFY_TOPIC`, and keep the topic secret: on the public server the topic name is

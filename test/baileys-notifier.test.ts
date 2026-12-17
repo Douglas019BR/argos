@@ -200,6 +200,13 @@ describe('BaileysNotifier', () => {
     expect(pairingSocket.end).toHaveBeenCalled();
     expect(alerter.messages).toHaveLength(0);
 
+    pairingSocket.emitUpdate({
+      connection: 'close',
+      lastDisconnect: { error: { output: { statusCode: 440 } } },
+    });
+    await flush();
+    expect(openMock).toHaveBeenCalledTimes(2);
+
     qrSocket.emitUpdate({ qr: 'QR-DE-FALLBACK' });
     await vi.waitFor(() => expect(alerter.providers).toHaveLength(1));
 
