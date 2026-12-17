@@ -114,4 +114,14 @@ describe('ArticleMessageFormatter', () => {
 
     expect(message).toContain('中国石化');
   });
+
+  it('keeps a description that differs by Unicode marks', () => {
+    const formatter = new ArticleMessageFormatter();
+    const message = formatter.format(
+      article({ title: 'Petrobras negocia com दिन', description: 'Petrobras negocia com दीन' }),
+      [petr],
+    );
+
+    expect(message).toContain('दीन');
+  });
 });

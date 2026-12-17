@@ -48,7 +48,7 @@ export class ArticleMessageFormatter {
  * spacing differences do not matter when comparing title and description.
  */
 function comparisonKey(text: string): string {
-  return normalizeText(text).replace(/[^\p{L}\p{N}]/gu, '');
+  return normalizeText(text).replace(/[^\p{L}\p{N}\p{M}]/gu, '');
 }
 
 /**
