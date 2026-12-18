@@ -38,6 +38,11 @@ export class ConfigLoader {
       dataDir: env.DATA_DIR,
       logLevel: env.LOG_LEVEL,
       timezone: env.TZ,
+      alertEnabled: env.ALERT_ENABLED,
+      ntfyServerUrl: env.NTFY_SERVER_URL,
+      ntfyTopic: env.NTFY_TOPIC,
+      ntfyRepeatMinutes: env.NTFY_REPEAT_MINUTES,
+      whatsappPhoneNumber: env.WHATSAPP_PHONE_NUMBER,
     };
   }
 

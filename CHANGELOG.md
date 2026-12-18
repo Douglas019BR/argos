@@ -5,6 +5,10 @@ Keep a Changelog.
 
 ## [Unreleased]
 
+### Added
+
+- Urgent ntfy alerts and automatic relinking with a WhatsApp pairing code when the session is logged out, with a QR SVG attachment fallback.
+
 ### Fixed
 
 - Articles returned by multiple per-ticker feeds are no longer duplicated inside a message.

@@ -48,6 +48,35 @@ describe('ConfigLoader', () => {
     expect(config.dataDir).toBe('/data');
     expect(config.timezone).toBe('America/Sao_Paulo');
     expect(config.logLevel).toBe('info');
+    expect(config.alertEnabled).toBe(false);
+    expect(config.ntfyServerUrl).toBe('https://ntfy.sh');
+    expect(config.ntfyRepeatMinutes).toBe(15);
+  });
+
+  it('reads alert overrides from the environment', () => {
+    const config = new ConfigLoader(validTickers, validFeeds, {
+      ...baseEnv,
+      ALERT_ENABLED: 'true',
+      NTFY_SERVER_URL: 'https://ntfy.example.com',
+      NTFY_TOPIC: 'random-topic',
+      NTFY_REPEAT_MINUTES: '5',
+      WHATSAPP_PHONE_NUMBER: '5511999999999',
+    }).load();
+
+    expect(config.alertEnabled).toBe(true);
+    expect(config.ntfyServerUrl).toBe('https://ntfy.example.com');
+    expect(config.ntfyTopic).toBe('random-topic');
+    expect(config.ntfyRepeatMinutes).toBe(5);
+    expect(config.whatsappPhoneNumber).toBe('5511999999999');
+  });
+
+  it('requires a topic and phone number when alerts are enabled', () => {
+    expect(() =>
+      new ConfigLoader(validTickers, validFeeds, {
+        ...baseEnv,
+        ALERT_ENABLED: 'true',
+      }).load(),
+    ).toThrow(ConfigError);
   });
 
   it('treats DRY_RUN=false as false', () => {
